@@ -22,6 +22,7 @@ describe('movement service', () => {
     jest.useFakeTimers({
       doNotFake: [
         'nextTick',
+        'queueMicrotask', // mongodb 7's connection pool queues its work with it
         'setImmediate',
         'setTimeout',
         'clearTimeout',
@@ -81,6 +82,7 @@ describe('movement service', () => {
       jest.useFakeTimers({
         doNotFake: [
           'nextTick',
+          'queueMicrotask', // mongodb 7's connection pool queues its work with it
           'setImmediate',
           'setTimeout',
           'clearTimeout',
@@ -226,6 +228,7 @@ describe('movement service', () => {
       jest.useFakeTimers({
         doNotFake: [
           'nextTick',
+          'queueMicrotask', // mongodb 7's connection pool queues its work with it
           'setImmediate',
           'setTimeout',
           'clearTimeout',
