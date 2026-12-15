@@ -17,7 +17,7 @@ export default {
       '@defra/hapi-tracing', // Supports ESM only
       'node-fetch', // Supports ESM only
       'uuid',
-      '@defra/waste-movement-utils',
+      '@defra/waste-movement-[^/]+', // The library and the packages it depends on
       '@defra/cdp-auditing',
       '@joi/date' // Supports ESM only
     ].join('|')}/)`
