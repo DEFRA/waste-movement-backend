@@ -18,7 +18,7 @@ export default {
       'node-fetch', // Supports ESM only
       'uuid',
       'mongodb', // Its import('os') has to become a require under Jest
-      '@defra/waste-movement-utils',
+      '@defra/waste-movement-[^/]+', // The library and the packages it depends on
       '@defra/cdp-auditing',
       '@joi/date' // Supports ESM only
     ].join('|')}/)`
