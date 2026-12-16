@@ -17,6 +17,7 @@ export default {
       '@defra/hapi-tracing', // Supports ESM only
       'node-fetch', // Supports ESM only
       'uuid',
+      'mongodb', // Its import('os') has to become a require under Jest
       '@defra/waste-movement-utils',
       '@defra/cdp-auditing',
       '@joi/date' // Supports ESM only
