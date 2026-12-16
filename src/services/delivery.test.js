@@ -35,6 +35,7 @@ describe('delivery', () => {
     jest.useFakeTimers({
       doNotFake: [
         'nextTick',
+        'queueMicrotask', // mongodb 7's connection pool queues its work with it
         'setImmediate',
         'setTimeout',
         'clearTimeout',
