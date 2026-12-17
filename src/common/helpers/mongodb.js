@@ -57,7 +57,7 @@ export const mongoDb = {
         if (client) {
           await client.close(true)
         }
-        server.logger.error('Failed to connect to MongoDB')
+        server.logger.error({ err: error }, 'Failed to connect to MongoDB')
         throw Boom.internal('Failed to connect to MongoDB')
       }
     }

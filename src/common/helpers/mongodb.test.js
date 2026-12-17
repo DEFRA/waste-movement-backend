@@ -1,8 +1,10 @@
-import { Db, MongoClient } from 'mongodb'
+import Hapi from '@hapi/hapi'
+import { Db, MongoClient, MongoServerSelectionError } from 'mongodb'
 import { LockManager } from 'mongo-locks'
 
 import { createServer } from '../../server.js'
 import { config } from '../../config.js'
+import { mongoDb } from './mongodb.js'
 
 jest.mock('@defra/cdp-auditing', () => ({
   audit: jest.fn().mockReturnValue(true)
@@ -55,6 +57,22 @@ describe('#mongoDb', () => {
       config.set('mongo.timeoutMs', 1)
 
       await expect(() => createServer()).rejects.toThrowError(
+        'Failed to connect to MongoDB'
+      )
+    })
+
+    test('Server should log the error that stopped it connecting to MongoDB', async () => {
+      config.set('mongo.timeoutMs', 1)
+      const server = Hapi.server()
+      const logger = { info: jest.fn(), error: jest.fn() }
+      server.decorate('server', 'logger', logger)
+
+      await expect(server.register(mongoDb)).rejects.toThrowError(
+        'Failed to connect to MongoDB'
+      )
+
+      expect(logger.error).toHaveBeenCalledWith(
+        { err: expect.any(MongoServerSelectionError) },
         'Failed to connect to MongoDB'
       )
     })
