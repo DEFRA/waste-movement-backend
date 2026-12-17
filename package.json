@@ -30,6 +30,7 @@
   "author": "Defra DDTS",
   "license": "OGL-UK-3.0",
   "dependencies": {
+    "@aws-sdk/credential-providers": "3.1170.0",
     "@defra/cdp-auditing": "0.6.3",
     "@defra/hapi-tracing": "1.30.0",
     "@defra/waste-movement-utils": "1.29.0",

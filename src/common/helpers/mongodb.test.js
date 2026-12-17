@@ -50,6 +50,36 @@ describe('#mongoDb', () => {
     })
   })
 
+  describe('Authenticates as on CDP', () => {
+    // CDP's Mongo signs in with the task's IAM role (MONGODB-AWS). mongodb 7 needs
+    // @aws-sdk/credential-providers to fetch that role, and without it the client
+    // fails before it reaches the server. The test Mongo has no IAM auth, so the
+    // server refusing the sign-in is the pass.
+    const originalEnv = process.env
+
+    beforeAll(() => {
+      process.env = {
+        ...originalEnv,
+        AWS_ACCESS_KEY_ID: 'test-access-key-id',
+        AWS_SECRET_ACCESS_KEY: 'test-secret-access-key'
+      }
+    })
+
+    afterAll(() => {
+      process.env = originalEnv
+    })
+
+    test('Client should reach the server with MONGODB-AWS auth', async () => {
+      const error = await MongoClient.connect(process.env.MONGO_URI, {
+        authMechanism: 'MONGODB-AWS',
+        authSource: '$external'
+      }).catch((error) => error)
+
+      expect(error.name).toBe('MongoServerError')
+      expect(error.message).toContain('MONGODB-AWS')
+    })
+  })
+
   describe('Handles errors', () => {
     test('Server should throw an error if MongoDB times out whilst connecting', async () => {
       config.set('mongo.timeoutMs', 1)
