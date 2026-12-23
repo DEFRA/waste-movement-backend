@@ -5,6 +5,8 @@ import {
 import { findWasteInputs } from '../common/helpers/find-waste-inputs.js'
 import { auditLogger } from '../common/helpers/logging/audit-logger.js'
 import { createLogger } from '../common/helpers/logging/logger.js'
+import { writeMovementEvents } from './movement-events-outbox.js'
+import { MovementEventType } from '../domain/movement-event.js'
 
 const logger = createLogger()
 
@@ -62,6 +64,13 @@ export async function createBulkWasteInput(db, mongoClient, wasteInputs) {
       })
 
       createdWasteTrackingIds.push(...Object.values(insertResult.insertedIds))
+
+      await writeMovementEvents(
+        db,
+        session,
+        createdWasteTrackingIds,
+        MovementEventType.RECEIVED
+      )
     })
 
     if (existingWasteInputs.length > 0) {

@@ -6,6 +6,8 @@ import { AUDIT_LOGGER_TYPE } from '@defra/waste-movement-utils'
 import { auditLogger } from '../common/helpers/logging/audit-logger.js'
 import { createHistoryEntry } from '../common/helpers/create-history-entry.js'
 import { findWasteInputs } from '../common/helpers/find-waste-inputs.js'
+import { writeMovementEvents } from './movement-events-outbox.js'
+import { MovementEventType } from '../domain/movement-event.js'
 
 const logger = createLogger()
 
@@ -113,6 +115,16 @@ export async function updateWasteInput(
         },
         { session }
       )
+
+      // No event when the update didn't happen, as there's no new revision
+      if (result.matchedCount === 1) {
+        await writeMovementEvents(
+          db,
+          session,
+          [wasteTrackingId],
+          MovementEventType.RECEIPT_CORRECTED
+        )
+      }
     })
 
     if (result.matchedCount === 0) {

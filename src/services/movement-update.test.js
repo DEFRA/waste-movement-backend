@@ -70,6 +70,7 @@ describe('updateWasteInput', () => {
 
     await wasteInputsCollection.deleteMany({})
     await wasteInputsHistoryCollection.deleteMany({})
+    await db.collection('movement-events-outbox').deleteMany({})
     await invalidSubmissionsCollection.deleteMany({})
   })
 

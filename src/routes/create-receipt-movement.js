@@ -52,7 +52,13 @@ const createReceiptMovement = [
         }
 
         await backOff(
-          () => createWasteInput(request.db, wasteInput, request.getTraceId()),
+          () =>
+            createWasteInput(
+              request.db,
+              wasteInput,
+              request.getTraceId(),
+              request.mongoClient
+            ),
           backoffOptions(logger)
         )
 

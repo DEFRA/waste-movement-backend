@@ -58,6 +58,7 @@ describe('#updateBulkWasteInput', () => {
 
     await wasteInputsCollection.deleteMany({})
     await wasteInputsHistoryCollection.deleteMany({})
+    await db.collection('movement-events-outbox').deleteMany({})
 
     existingWasteInputs = [
       {

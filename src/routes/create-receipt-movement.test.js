@@ -56,14 +56,20 @@ describe('movement Route Tests', () => {
   let server
   let mongoClient
   let testMongoDb
+  let replicaSet
 
   const errorMessage = 'Database connection failed'
   const traceId = 'created-trace-id-123'
 
   beforeAll(async () => {
-    const testMongo = await createTestMongoDb()
+    // Creating a movement is a transaction, which needs a replica set
+    const testMongo = await createTestMongoDb(true)
     mongoClient = testMongo.client
     testMongoDb = testMongo.db
+    replicaSet = testMongo.replicaSet
+
+    config.set('mongo.uri', testMongo.mongoUri)
+    config.set('mongo.readPreference', 'primary')
 
     config.set('orgApiCodes', base64EncodedOrgApiCodes)
 
@@ -75,6 +81,7 @@ describe('movement Route Tests', () => {
   afterAll(async () => {
     await server.stop()
     await mongoClient.close()
+    await replicaSet?.stop()
   })
 
   beforeEach(async () => {})
@@ -258,6 +265,47 @@ describe('movement Route Tests', () => {
       })
     }
   )
+
+  it('responds with Content Too Large, and saves nothing, when the movement event would be too large to publish', async () => {
+    const { createWasteInput: actualFunction } = jest.requireActual(
+      '../services/movement-create.js'
+    )
+    movementCreate.createWasteInput.mockImplementation(actualFunction)
+    config.set('orgApiCodes', base64EncodedOrgApiCodes)
+    const wasteTrackingId = generateWasteTrackingId()
+    const payload = {
+      movement: {
+        ...createTestPayload(),
+        otherReferencesForMovement: [
+          { label: 'Notes', reference: 'x'.repeat(300 * 1024) }
+        ]
+      }
+    }
+
+    const { statusCode, result } = await server.inject({
+      method: 'POST',
+      url: `/movements/${wasteTrackingId}/receive`,
+      payload,
+      headers: {
+        'x-cdp-request-id': traceId,
+        'x-dwt-client-id': 'test-client-id',
+        Authorization: `Basic ${requestBasicAuthTest1}`
+      }
+    })
+
+    expect(statusCode).toEqual(413)
+    expect(result).toMatchObject({ error: 'MovementEventTooLargeError' })
+    expect(
+      await testMongoDb
+        .collection('waste-inputs')
+        .findOne({ _id: wasteTrackingId })
+    ).toBeNull()
+    expect(
+      await testMongoDb
+        .collection('movement-events-outbox')
+        .countDocuments({ subject: wasteTrackingId })
+    ).toBe(0)
+  })
 
   it('creates a waste input with submittingOrganisation when apiCode matches the orgApiCodes secret value', async () => {
     const { createWasteInput: actualFunction } = jest.requireActual(

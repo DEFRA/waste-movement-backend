@@ -2,6 +2,7 @@ import { MongoClient } from 'mongodb'
 import { LockManager } from 'mongo-locks'
 import { config } from '../../config.js'
 import Boom from '@hapi/boom'
+import { createOutboxIndexes } from '../../services/movement-events-outbox.js'
 
 let mongoConfig = config.get('mongo')
 
@@ -95,6 +96,8 @@ async function createIndexes(db) {
   await db
     .collection(productionApprovalTestsCollection)
     .createIndex({ clientId: 1 })
+
+  await createOutboxIndexes(db)
 }
 
 async function addSchemaValidation(db, collection) {

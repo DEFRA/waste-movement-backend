@@ -3,6 +3,8 @@ import { createHistoryEntry } from '../common/helpers/create-history-entry.js'
 import { auditLogger } from '../common/helpers/logging/audit-logger.js'
 import { AUDIT_LOGGER_TYPE } from '@defra/waste-movement-utils'
 import { findWasteInputs } from '../common/helpers/find-waste-inputs.js'
+import { writeMovementEvents } from './movement-events-outbox.js'
+import { MovementEventType } from '../domain/movement-event.js'
 
 const logger = createLogger()
 
@@ -33,6 +35,7 @@ async function sendAuditLogs(
 }
 
 async function performBulkUpdate(
+  db,
   wasteInputsCollection,
   wasteInputsHistoryCollection,
   payload,
@@ -96,6 +99,13 @@ async function performBulkUpdate(
     )
   }
 
+  await writeMovementEvents(
+    db,
+    session,
+    payload.map((item) => item.wasteTrackingId),
+    MovementEventType.RECEIPT_CORRECTED
+  )
+
   return false
 }
 
@@ -117,6 +127,7 @@ export async function updateBulkWasteInput(
 
     await session.withTransaction(async () => {
       alreadyUpdated = await performBulkUpdate(
+        db,
         wasteInputsCollection,
         wasteInputsHistoryCollection,
         payload,
