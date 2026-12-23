@@ -191,6 +191,52 @@ const config = convict({
     format: Number,
     default: 5,
     env: 'MONGO_FETCH_ATTEMPTS'
+  },
+  movementEvents: {
+    topicArn: {
+      doc: 'The SNS topic movement events are published to. The relay only runs when this is set',
+      format: String,
+      nullable: true,
+      default: null,
+      env: 'MOVEMENT_EVENTS_TOPIC_ARN'
+    },
+    awsRegion: {
+      doc: 'The AWS region of the topic',
+      format: String,
+      default: 'eu-west-2',
+      env: 'AWS_REGION'
+    },
+    snsEndpoint: {
+      doc: 'An SNS endpoint to use instead of AWS, such as Floci when running locally',
+      format: String,
+      nullable: true,
+      default: null,
+      env: 'SNS_ENDPOINT'
+    },
+    relaySchedule: {
+      doc: 'How often the relay publishes events from the outbox, as a cron expression with seconds',
+      format: String,
+      default: '*/5 * * * * *',
+      env: 'MOVEMENT_EVENTS_RELAY_SCHEDULE'
+    },
+    relayBatchSize: {
+      doc: 'The most movements the relay publishes events for in one run, oldest first',
+      format: 'nat',
+      default: 500,
+      env: 'MOVEMENT_EVENTS_RELAY_BATCH_SIZE'
+    },
+    relayConcurrency: {
+      doc: 'How many movements the relay publishes events for at once. Events for one movement are published one at a time, in order',
+      format: 'nat',
+      default: 10,
+      env: 'MOVEMENT_EVENTS_RELAY_CONCURRENCY'
+    },
+    maxAttempts: {
+      doc: 'Events that have failed to publish this many times are counted in the movementEventsOverAttemptLimit metric. The relay keeps trying them',
+      format: 'nat',
+      default: 5,
+      env: 'MOVEMENT_EVENTS_MAX_ATTEMPTS'
+    }
   }
 })
 

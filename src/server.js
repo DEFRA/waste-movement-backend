@@ -18,6 +18,7 @@ import {
 import { requestCustomLogger } from './plugins/request-custom-logger.js'
 import { isBetaRoute } from './common/helpers/beta-route.js'
 import { betaJourneyLogger } from './plugins/beta-journey-logger.js'
+import { movementEventsRelay } from './plugins/movement-events-relay.js'
 
 async function createServer() {
   setupProxy()
@@ -75,6 +76,7 @@ async function createServer() {
     secureContext,
     pulse,
     mongoDb,
+    movementEventsRelay,
     basicAuth(getEnvVars('ACCESS_CRED_')),
     betaJourneyLogger,
     {
