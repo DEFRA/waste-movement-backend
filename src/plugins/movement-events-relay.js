@@ -94,7 +94,9 @@ export const movementEventsRelay = {
         // so stop every instance relaying
         requestHandler: {
           connectionTimeout: SNS_CONNECTION_TIMEOUT_MS,
-          requestTimeout: SNS_REQUEST_TIMEOUT_MS
+          requestTimeout: SNS_REQUEST_TIMEOUT_MS,
+          // Otherwise the request timeout only logs a warning
+          throwOnRequestTimeout: true
         }
       })
       const metrics = new Metrics(logger)
