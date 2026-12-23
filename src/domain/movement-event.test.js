@@ -63,6 +63,9 @@ describe('toExternalMovement', () => {
   it('is the movement as submitted, with its id, and without the API code or contact details', () => {
     expect(toExternalMovement(storedMovement())).toEqual({
       wasteTrackingId: '26ABCDEF',
+      submittingOrganisation: {
+        defraCustomerOrganisationId: 'org-from-api-code'
+      },
       dateTimeReceived: new Date('2026-12-01T08:00:00.000Z'),
       wasteItems: [
         {
@@ -80,7 +83,7 @@ describe('toExternalMovement', () => {
     })
   })
 
-  it('includes the submitting organisation, which is part of what was submitted', () => {
+  it('includes the submitting organisation, rather than the one looked up from the API code', () => {
     const submittingOrganisation = {
       defraCustomerOrganisationId: 'org-1',
       defraCustomerOrganisationName: 'Org One'
@@ -88,7 +91,14 @@ describe('toExternalMovement', () => {
 
     expect(
       toExternalMovement(storedMovement({ submittingOrganisation }))
-    ).toMatchObject({ submittingOrganisation })
+        .submittingOrganisation
+    ).toEqual(submittingOrganisation)
+  })
+
+  it('has no submitting organisation when there is none', () => {
+    expect(
+      toExternalMovement(storedMovement({ orgId: undefined }))
+    ).not.toHaveProperty('submittingOrganisation')
   })
 
   it('leaves out fields we add, such as the trace id, client id and org id', () => {

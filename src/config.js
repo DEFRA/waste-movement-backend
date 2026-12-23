@@ -9,6 +9,15 @@ convict.addFormat(convictValidateMongoUri)
 convict.addFormat(convictValidateOrgApiCodes)
 convict.addFormat(convictValidateExcludeSubmittingOrganisations)
 convict.addFormats(convictFormatWithValidator)
+convict.addFormat({
+  name: 'positive-integer',
+  coerce: Number,
+  validate(value) {
+    if (!Number.isInteger(value) || value < 1) {
+      throw new Error('must be a whole number of at least 1')
+    }
+  }
+})
 
 const isProduction = process.env.NODE_ENV === 'production'
 const isTest = process.env.NODE_ENV === 'test'
@@ -220,20 +229,20 @@ const config = convict({
       env: 'MOVEMENT_EVENTS_RELAY_SCHEDULE'
     },
     relayBatchSize: {
-      doc: 'The most movements the relay publishes events for in one run, oldest first',
-      format: 'nat',
+      doc: 'How many of the oldest unpublished events the relay reads in one run. It publishes all the unpublished events of their movements',
+      format: 'positive-integer',
       default: 500,
       env: 'MOVEMENT_EVENTS_RELAY_BATCH_SIZE'
     },
     relayConcurrency: {
       doc: 'How many movements the relay publishes events for at once. Events for one movement are published one at a time, in order',
-      format: 'nat',
+      format: 'positive-integer',
       default: 10,
       env: 'MOVEMENT_EVENTS_RELAY_CONCURRENCY'
     },
     maxAttempts: {
       doc: 'Events that have failed to publish this many times are counted in the movementEventsOverAttemptLimit metric. The relay keeps trying them',
-      format: 'nat',
+      format: 'positive-integer',
       default: 5,
       env: 'MOVEMENT_EVENTS_MAX_ATTEMPTS'
     }

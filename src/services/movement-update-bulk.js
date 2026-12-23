@@ -80,7 +80,10 @@ async function performBulkUpdate(
             receipt: { movement: item },
             bulkId,
             lastUpdatedAt: dateNow,
-            traceId
+            traceId,
+            // Spreadsheet uploads have no client, so the client that last
+            // changed the movement is none, as when a single update has none
+            clientId: null
           },
           $inc: { revision: 1 }
         }

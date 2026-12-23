@@ -7,6 +7,7 @@ import {
   it
 } from '@jest/globals'
 import { LockManager } from 'mongo-locks'
+import { Collection } from 'mongodb'
 import { PublishCommand } from '@aws-sdk/client-sns'
 import { createTestMongoDb } from '../test/create-test-mongo-db.js'
 import {
@@ -268,6 +269,45 @@ describe('relayMovementEvents', () => {
     )
 
     expect(await relay()).toMatchObject({ locked: true, published: 1 })
+  })
+
+  it("keeps the lock until every movement's publishing has finished, even when one fails", async () => {
+    const failing = outboxRow('26AAAAAA', 1, at(0))
+    await outbox.insertMany([failing, outboxRow('26BBBBBB', 1, at(1))])
+    const updateOne = Collection.prototype.updateOne
+    const updateSpy = jest
+      .spyOn(Collection.prototype, 'updateOne')
+      .mockImplementation(function (filter, ...args) {
+        if (filter._id === failing._id) {
+          return Promise.reject(new Error('Mongo is unavailable'))
+        }
+        return updateOne.call(this, filter, ...args)
+      })
+    let lockFreeWhilePublishing
+    sns.send.mockImplementation(async (command) => {
+      if (JSON.parse(command.input.Message).subject === '26BBBBBB') {
+        // After the other movement has failed
+        await new Promise((resolve) => setTimeout(resolve, 50))
+        const otherInstancesLock = await locker.lock(RELAY_LOCK)
+        lockFreeWhilePublishing = otherInstancesLock !== null
+        await otherInstancesLock?.free()
+      }
+      return { MessageId: 'message-1' }
+    })
+
+    try {
+      await expect(relay()).rejects.toThrow('Mongo is unavailable')
+    } finally {
+      updateSpy.mockRestore()
+    }
+
+    expect(lockFreeWhilePublishing).toBe(false)
+    expect(await outbox.findOne({ subject: '26BBBBBB' })).toMatchObject({
+      publishedAt: expect.any(Date)
+    })
+    const nextLock = await locker.lock(RELAY_LOCK)
+    expect(nextLock).not.toBeNull()
+    await nextLock.free()
   })
 
   it('stops publishing when it loses the lock, as another instance may then have it', async () => {

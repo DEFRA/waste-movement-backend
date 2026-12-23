@@ -17,7 +17,8 @@ const PRIMARY = Object.freeze({ readPreference: 'primary' })
  * The unpublished events of the movements with the oldest unpublished
  * events, each movement's in revision order
  * @param {import('mongodb').Collection} outbox - The outbox
- * @param {number} batchSize - The most movements to return
+ * @param {number} batchSize - How many of the oldest events to find the
+ * movements of
  * @returns {Promise<object[][]>} Each movement's events
  */
 async function unpublishedEventsByMovement(outbox, batchSize) {
@@ -177,15 +178,22 @@ export async function relayMovementEvents({
 
     // A few movements at a time, each publishing its events in order
     for (let start = 0; start < movements.length; start += concurrency) {
-      const results = await Promise.all(
+      // Every movement's publishing finishes before the lock is freed, even
+      // when one fails, so no other instance publishes alongside it
+      const results = await Promise.allSettled(
         movements
           .slice(start, start + concurrency)
           .map((events) =>
             publishInOrder({ sns, outbox, topicArn, lock }, events)
           )
       )
+      const failure = results.find(({ status }) => status === 'rejected')
 
-      results.forEach(({ published, failed }) => {
+      if (failure) {
+        throw failure.reason
+      }
+
+      results.forEach(({ value: { published, failed } }) => {
         totals.published += published
         totals.failed += failed
       })

@@ -51,19 +51,35 @@ function withoutContactDetails(value) {
 }
 
 /**
+ * The organisation the movement was submitted for. The external API normally
+ * sends it, but when it doesn't we look it up from the API code (the orgId)
+ * @param {object} wasteInput - The stored movement
+ * @returns {object|undefined} The organisation, as the API accepts it
+ */
+function submittingOrganisationOf(wasteInput) {
+  if (wasteInput.submittingOrganisation) {
+    return wasteInput.submittingOrganisation
+  }
+
+  return wasteInput.orgId
+    ? { defraCustomerOrganisationId: wasteInput.orgId }
+    : undefined
+}
+
+/**
  * The movement as a receiver submitted it, which is what the API accepts,
- * without the fields we add or look up and without contact details
+ * with the organisation it was for (DWT ADR 6, "Envelope") but without the
+ * API code, the fields we add, or contact details
  * @param {object} wasteInput - The stored movement
  * @returns {object} The movement for an event
  */
 export function toExternalMovement(wasteInput) {
   const { apiCode, ...submitted } = wasteInput.receipt?.movement ?? {}
+  const submittingOrganisation = submittingOrganisationOf(wasteInput)
 
   return withoutContactDetails({
     wasteTrackingId: wasteInput.wasteTrackingId,
-    ...(wasteInput.submittingOrganisation && {
-      submittingOrganisation: wasteInput.submittingOrganisation
-    }),
+    ...(submittingOrganisation && { submittingOrganisation }),
     ...submitted
   })
 }
@@ -80,6 +96,8 @@ export function toExternalMovement(wasteInput) {
 export function buildMovementEvent(wasteInput, type, recordedAt = new Date()) {
   const changedAt = wasteInput.lastUpdatedAt ?? wasteInput.createdAt
 
+  // No dataschema yet: it would name the payload's schema in the AsyncAPI
+  // catalogue, which doesn't exist yet
   const event = {
     specversion: '1.0',
     id: uuidv4(),

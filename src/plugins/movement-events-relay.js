@@ -15,6 +15,9 @@ const logger = createLogger()
 // recording once a minute
 const METRICS_INTERVAL_MS = 60 * 1000
 
+const SNS_CONNECTION_TIMEOUT_MS = 5 * 1000
+const SNS_REQUEST_TIMEOUT_MS = 10 * 1000
+
 /**
  * Relays once, logging rather than throwing if it fails, so the next run
  * tries again
@@ -86,7 +89,13 @@ export const movementEventsRelay = {
 
       const sns = new SNSClient({
         region: awsRegion,
-        ...(snsEndpoint && { endpoint: snsEndpoint })
+        ...(snsEndpoint && { endpoint: snsEndpoint }),
+        // Without timeouts a call that never returns would hold the lock, and
+        // so stop every instance relaying
+        requestHandler: {
+          connectionTimeout: SNS_CONNECTION_TIMEOUT_MS,
+          requestTimeout: SNS_REQUEST_TIMEOUT_MS
+        }
       })
       const metrics = new Metrics(logger)
       let task

@@ -6,6 +6,7 @@ import {
   expect,
   it
 } from '@jest/globals'
+import { Collection, MongoServerError } from 'mongodb'
 import { createTestMongoDb } from '../test/create-test-mongo-db.js'
 import {
   apiCode1,
@@ -127,6 +128,7 @@ describe('Movement events outbox', () => {
           data: {
             movement: {
               wasteTrackingId: '26AAAAAA',
+              submittingOrganisation: { defraCustomerOrganisationId: orgId1 },
               dateTimeReceived: '2026-12-01T08:00:00.000Z',
               carrier: { organisationName: 'Carrier Ltd' },
               receiver: { siteName: 'Receiving site' }
@@ -253,6 +255,32 @@ describe('Movement events outbox', () => {
       ])
     })
 
+    it('saves an event for each movement when the transaction is retried after a transient error', async () => {
+      const insertMany = Collection.prototype.insertMany
+      let failedOnce = false
+      const spy = jest
+        .spyOn(Collection.prototype, 'insertMany')
+        .mockImplementation(function (...args) {
+          if (this.collectionName === OUTBOX_COLLECTION && !failedOnce) {
+            failedOnce = true
+            throw new MongoServerError({
+              message: 'Write conflict',
+              errorLabels: ['TransientTransactionError']
+            })
+          }
+          return insertMany.apply(this, args)
+        })
+
+      try {
+        await createBulkWasteInput(db, client, bulkMovements())
+      } finally {
+        spy.mockRestore()
+      }
+
+      expect(failedOnce).toBe(true)
+      expect(await outbox.countDocuments()).toBe(2)
+    })
+
     it('saves no events when the bulk upload was already created', async () => {
       await createBulkWasteInput(db, client, bulkMovements())
       await outbox.deleteMany({})
@@ -266,7 +294,7 @@ describe('Movement events outbox', () => {
   describe('correcting receipts in bulk', () => {
     it('saves a receipt corrected event for each movement', async () => {
       const existing = ['26GGGGG1', '26GGGGG2'].map((wasteTrackingId) =>
-        storedMovement(wasteTrackingId, { bulkId })
+        storedMovement(wasteTrackingId, { bulkId, clientId: 'creating-client' })
       )
       await wasteInputs.insertMany(existing)
 
@@ -297,6 +325,9 @@ describe('Movement events outbox', () => {
         })
       ])
       expect(rows[0].event.data.movement.yourUniqueReference).toBe('corrected')
+      // Spreadsheet uploads have no client, so they aren't credited to the
+      // one that created the movement
+      expect(rows[0].event).not.toHaveProperty('authid')
     })
   })
 
