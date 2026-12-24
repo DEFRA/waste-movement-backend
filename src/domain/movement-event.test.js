@@ -66,7 +66,7 @@ describe('toExternalMovement', () => {
       submittingOrganisation: {
         defraCustomerOrganisationId: 'org-from-api-code'
       },
-      dateTimeReceived: new Date('2026-12-01T08:00:00.000Z'),
+      dateTimeReceived: '2026-12-01T08:00:00.000Z',
       wasteItems: [
         {
           ewcCodes: ['200301'],
@@ -140,9 +140,7 @@ describe('buildMovementEvent', () => {
       authid: 'client-456',
       revision: 2,
       data: {
-        movement: {
-          ...JSON.parse(JSON.stringify(toExternalMovement(storedMovement())))
-        }
+        movement: toExternalMovement(storedMovement())
       }
     })
   })

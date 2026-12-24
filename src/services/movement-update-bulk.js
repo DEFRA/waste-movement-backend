@@ -36,14 +36,14 @@ async function sendAuditLogs(
 
 async function performBulkUpdate(
   db,
-  wasteInputsCollection,
-  wasteInputsHistoryCollection,
   payload,
   bulkId,
   traceId,
   existingWasteInputs,
   session
 ) {
+  const wasteInputsCollection = db.collection('waste-inputs')
+  const wasteInputsHistoryCollection = db.collection('waste-inputs-history')
   const filters = { bulkId, revision: { $gt: 1 } }
   const existingWasteInput = await wasteInputsCollection
     .findOne(filters, { session, readPreference: 'primary' })
@@ -124,15 +124,12 @@ export async function updateBulkWasteInput(
 
   try {
     const wasteInputsCollection = db.collection('waste-inputs')
-    const wasteInputsHistoryCollection = db.collection('waste-inputs-history')
 
     let alreadyUpdated = false
 
     await session.withTransaction(async () => {
       alreadyUpdated = await performBulkUpdate(
         db,
-        wasteInputsCollection,
-        wasteInputsHistoryCollection,
         payload,
         bulkId,
         traceId,

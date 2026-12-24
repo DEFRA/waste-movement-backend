@@ -10,7 +10,10 @@ export const OUTBOX_COLLECTION = 'movement-events-outbox'
 
 // Published events are kept as long as SQS keeps a message, then expire.
 // Unpublished ones never do
-export const PUBLISHED_EVENT_TTL_SECONDS = 14 * 24 * 60 * 60
+const PUBLISHED_EVENT_RETENTION_DAYS = 14
+const SECONDS_IN_A_DAY = 24 * 60 * 60
+export const PUBLISHED_EVENT_TTL_SECONDS =
+  PUBLISHED_EVENT_RETENTION_DAYS * SECONDS_IN_A_DAY
 
 /**
  * Writes the events for changes to movements to the outbox, reading each
@@ -64,14 +67,14 @@ export async function writeMovementEvents(db, session, wasteTrackingIds, type) {
  * @param {import('mongodb').Db} db - The database
  */
 export async function createOutboxIndexes(db) {
-  const outbox = db.collection(OUTBOX_COLLECTION)
-
-  // One event per revision of a movement, and the relay's order within one
-  await outbox.createIndex({ subject: 1, revision: 1 }, { unique: true })
-  // The relay's oldest unpublished events first
-  await outbox.createIndex({ publishedAt: 1, createdAt: 1 })
-  await outbox.createIndex(
-    { publishedAt: 1 },
-    { expireAfterSeconds: PUBLISHED_EVENT_TTL_SECONDS }
-  )
+  await db.collection(OUTBOX_COLLECTION).createIndexes([
+    // One event per revision of a movement, and the relay's order within one
+    { key: { subject: 1, revision: 1 }, unique: true },
+    // The relay's oldest unpublished events first
+    { key: { publishedAt: 1, createdAt: 1 } },
+    {
+      key: { publishedAt: 1 },
+      expireAfterSeconds: PUBLISHED_EVENT_TTL_SECONDS
+    }
+  ])
 }

@@ -30,7 +30,8 @@ export class MovementEventTooLargeError extends Error {
 }
 
 /**
- * Copies a value without any contact details, at any depth
+ * Copies a value without any contact details, at any depth, with dates as
+ * ISO strings, as they are once the event is JSON
  * @param {unknown} value - The value to copy
  * @returns {unknown} The copy
  */
@@ -39,10 +40,17 @@ function withoutContactDetails(value) {
     return value.map(withoutContactDetails)
   }
 
-  if (value && typeof value === 'object' && !(value instanceof Date)) {
+  if (value instanceof Date) {
+    return value.toISOString()
+  }
+
+  if (value && typeof value === 'object') {
     return Object.fromEntries(
       Object.entries(value)
-        .filter(([key]) => !CONTACT_DETAIL_FIELDS.has(key))
+        .filter(
+          ([key, field]) =>
+            !CONTACT_DETAIL_FIELDS.has(key) && field !== undefined
+        )
         .map(([key, field]) => [key, withoutContactDetails(field)])
     )
   }
@@ -86,8 +94,8 @@ export function toExternalMovement(wasteInput) {
 
 /**
  * Builds the event for a change to a movement, from the movement as stored
- * after the change. Only JSON values are kept, so the event reads back from
- * the outbox exactly as it was built.
+ * after the change. It holds only JSON values, so it reads back from the
+ * outbox exactly as it was built.
  * @param {object} wasteInput - The stored movement, after the change
  * @param {string} type - What happened, a MovementEventType
  * @param {Date} [recordedAt] - When the event was written
@@ -118,7 +126,7 @@ export function buildMovementEvent(wasteInput, type, recordedAt = new Date()) {
     data: { movement: toExternalMovement(wasteInput) }
   }
 
-  return JSON.parse(JSON.stringify(event))
+  return event
 }
 
 /**
