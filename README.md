@@ -65,7 +65,7 @@ MongoDB (Database)
 
 ## Movement events
 
-Each change to a receipt movement is published as an event on the `waste_movement_backend_events` SNS topic, for other DWT services to subscribe to. It follows DWT [ADR 6](https://eaflood.atlassian.net/wiki/spaces/DWTH/pages/6606391670) (CloudEvents on SNS) and [ADR 7](https://eaflood.atlassian.net/wiki/spaces/DWTH/pages/6607765531) (a transactional outbox).
+Each time a receipt is recorded or corrected, an event is published on the `waste_movement_backend_events` SNS topic, for other DWT services to subscribe to. It follows DWT [ADR 6](https://eaflood.atlassian.net/wiki/spaces/DWTH/pages/6606391670) (CloudEvents on SNS) and [ADR 7](https://eaflood.atlassian.net/wiki/spaces/DWTH/pages/6607765531) (a transactional outbox).
 
 | Event type                                    | When                                             |
 | :-------------------------------------------- | :----------------------------------------------- |
