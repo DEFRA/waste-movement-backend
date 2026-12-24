@@ -3,6 +3,8 @@ import { createHistoryEntry } from '../common/helpers/create-history-entry.js'
 import { auditLogger } from '../common/helpers/logging/audit-logger.js'
 import { AUDIT_LOGGER_TYPE } from '@defra/waste-movement-utils'
 import { findWasteInputs } from '../common/helpers/find-waste-inputs.js'
+import { writeMovementEvents } from './movement-events-outbox.js'
+import { MovementEventType } from '../domain/movement-event.js'
 
 const logger = createLogger()
 
@@ -33,14 +35,15 @@ async function sendAuditLogs(
 }
 
 async function performBulkUpdate(
-  wasteInputsCollection,
-  wasteInputsHistoryCollection,
+  db,
   payload,
   bulkId,
   traceId,
   existingWasteInputs,
   session
 ) {
+  const wasteInputsCollection = db.collection('waste-inputs')
+  const wasteInputsHistoryCollection = db.collection('waste-inputs-history')
   const filters = { bulkId, revision: { $gt: 1 } }
   const existingWasteInput = await wasteInputsCollection
     .findOne(filters, { session, readPreference: 'primary' })
@@ -77,7 +80,10 @@ async function performBulkUpdate(
             receipt: { movement: item },
             bulkId,
             lastUpdatedAt: dateNow,
-            traceId
+            traceId,
+            // Spreadsheet uploads have no client, so the client that last
+            // changed the movement is none, as when a single update has none
+            clientId: null
           },
           $inc: { revision: 1 }
         }
@@ -96,6 +102,13 @@ async function performBulkUpdate(
     )
   }
 
+  await writeMovementEvents(
+    db,
+    session,
+    payload.map((item) => item.wasteTrackingId),
+    MovementEventType.RECEIPT_REVISED
+  )
+
   return false
 }
 
@@ -111,14 +124,12 @@ export async function updateBulkWasteInput(
 
   try {
     const wasteInputsCollection = db.collection('waste-inputs')
-    const wasteInputsHistoryCollection = db.collection('waste-inputs-history')
 
     let alreadyUpdated = false
 
     await session.withTransaction(async () => {
       alreadyUpdated = await performBulkUpdate(
-        wasteInputsCollection,
-        wasteInputsHistoryCollection,
+        db,
         payload,
         bulkId,
         traceId,

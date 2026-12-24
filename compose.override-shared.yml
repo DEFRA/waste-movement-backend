@@ -12,3 +12,15 @@ services:
     volumes:
       - ${PWD}/src:/home/node/src:Z
       - ${PWD}/package.json:/home/node/package.json:Z
+    # Publishes movement events to the shared stack's Floci, which has the topic
+    environment:
+      MOVEMENT_EVENTS_TOPIC_ARN: arn:aws:sns:eu-west-2:000000000000:waste_movement_backend_events
+      SNS_ENDPOINT: http://floci:4566
+      AWS_REGION: eu-west-2
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      # Metrics go to the logs rather than CloudWatch
+      AWS_EMF_ENVIRONMENT: Local
+    depends_on:
+      floci:
+        condition: service_healthy

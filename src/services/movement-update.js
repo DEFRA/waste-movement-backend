@@ -6,6 +6,8 @@ import { AUDIT_LOGGER_TYPE } from '@defra/waste-movement-utils'
 import { auditLogger } from '../common/helpers/logging/audit-logger.js'
 import { createHistoryEntry } from '../common/helpers/create-history-entry.js'
 import { findWasteInputs } from '../common/helpers/find-waste-inputs.js'
+import { writeMovementEvents } from './movement-events-outbox.js'
+import { MovementEventType } from '../domain/movement-event.js'
 
 const logger = createLogger()
 
@@ -90,29 +92,22 @@ export async function updateWasteInput(
     const revision = existingWasteInput.revision
     let result
 
+    const updateSet = buildUpdateSet(
+      updateData,
+      fieldToUpdate,
+      submittingOrganisation,
+      traceId,
+      clientId
+    )
+
     await session.withTransaction(async () => {
-      await wasteInputsHistoryCollection.insertOne(historyEntry, { session })
-
-      const updateSet = buildUpdateSet(
-        updateData,
-        fieldToUpdate,
-        submittingOrganisation,
-        traceId,
-        clientId
-      )
-
-      result = await wasteInputsCollection.updateOne(
-        {
-          _id: wasteTrackingId,
-          $or: buildOrFilter(requestOrgId),
-          revision
-        },
-        {
-          $set: updateSet,
-          $inc: { revision: 1 }
-        },
-        { session }
-      )
+      result = await saveUpdate(db, session, {
+        historyEntry,
+        wasteTrackingId,
+        requestOrgId,
+        revision,
+        updateSet
+      })
     })
 
     if (result.matchedCount === 0) {
@@ -136,6 +131,46 @@ export async function updateWasteInput(
   } finally {
     await session.endSession()
   }
+}
+
+/**
+ * Saves an update to a movement, with its history entry and its event, in the
+ * session's transaction
+ * @returns {Promise<import('mongodb').UpdateResult>} The movement's update
+ */
+async function saveUpdate(
+  db,
+  session,
+  { historyEntry, wasteTrackingId, requestOrgId, revision, updateSet }
+) {
+  await db
+    .collection('waste-inputs-history')
+    .insertOne(historyEntry, { session })
+
+  const result = await db.collection('waste-inputs').updateOne(
+    {
+      _id: wasteTrackingId,
+      $or: buildOrFilter(requestOrgId),
+      revision
+    },
+    {
+      $set: updateSet,
+      $inc: { revision: 1 }
+    },
+    { session }
+  )
+
+  // No event when the update didn't happen, as there's no new revision
+  if (result.matchedCount === 1) {
+    await writeMovementEvents(
+      db,
+      session,
+      [wasteTrackingId],
+      MovementEventType.RECEIPT_REVISED
+    )
+  }
+
+  return result
 }
 
 /**

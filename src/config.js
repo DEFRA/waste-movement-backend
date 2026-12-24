@@ -9,6 +9,15 @@ convict.addFormat(convictValidateMongoUri)
 convict.addFormat(convictValidateOrgApiCodes)
 convict.addFormat(convictValidateExcludeSubmittingOrganisations)
 convict.addFormats(convictFormatWithValidator)
+convict.addFormat({
+  name: 'positive-integer',
+  coerce: Number,
+  validate(value) {
+    if (!Number.isInteger(value) || value < 1) {
+      throw new Error('must be a whole number of at least 1')
+    }
+  }
+})
 
 const isProduction = process.env.NODE_ENV === 'production'
 const isTest = process.env.NODE_ENV === 'test'
@@ -191,6 +200,52 @@ const config = convict({
     format: Number,
     default: 5,
     env: 'MONGO_FETCH_ATTEMPTS'
+  },
+  movementEvents: {
+    topicArn: {
+      doc: 'The SNS topic movement events are published to. The relay only runs when this is set',
+      format: String,
+      nullable: true,
+      default: null,
+      env: 'MOVEMENT_EVENTS_TOPIC_ARN'
+    },
+    awsRegion: {
+      doc: 'The AWS region of the topic',
+      format: String,
+      default: 'eu-west-2',
+      env: 'AWS_REGION'
+    },
+    snsEndpoint: {
+      doc: 'An SNS endpoint to use instead of AWS, such as Floci when running locally',
+      format: String,
+      nullable: true,
+      default: null,
+      env: 'SNS_ENDPOINT'
+    },
+    relaySchedule: {
+      doc: 'How often the relay publishes events from the outbox, as a cron expression with seconds',
+      format: String,
+      default: '*/5 * * * * *',
+      env: 'MOVEMENT_EVENTS_RELAY_SCHEDULE'
+    },
+    relayBatchSize: {
+      doc: 'How many of the oldest unpublished events the relay reads in one run. It publishes all the unpublished events of their movements',
+      format: 'positive-integer',
+      default: 500,
+      env: 'MOVEMENT_EVENTS_RELAY_BATCH_SIZE'
+    },
+    relayConcurrency: {
+      doc: 'How many movements the relay publishes events for at once. Events for one movement are published one at a time, in order',
+      format: 'positive-integer',
+      default: 10,
+      env: 'MOVEMENT_EVENTS_RELAY_CONCURRENCY'
+    },
+    maxAttempts: {
+      doc: 'Events that have failed to publish this many times are counted in the movementEventsOverAttemptLimit metric. The relay keeps trying them',
+      format: 'positive-integer',
+      default: 5,
+      env: 'MOVEMENT_EVENTS_MAX_ATTEMPTS'
+    }
   }
 })
 

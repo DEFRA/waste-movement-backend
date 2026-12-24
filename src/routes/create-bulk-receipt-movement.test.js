@@ -121,6 +121,7 @@ describe('Create Bulk Receipt Movement Route Tests', () => {
 
     await wasteInputsCollection.deleteMany({})
     await wasteInputsHistoryCollection.deleteMany({})
+    await testMongoDb.collection('movement-events-outbox').deleteMany({})
 
     payload = [createBulkMovementRequest(), createBulkMovementRequest()]
   })

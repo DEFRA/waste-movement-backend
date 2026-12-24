@@ -2,10 +2,14 @@ import { createLogger } from '../common/helpers/logging/logger.js'
 import { AUDIT_LOGGER_TYPE } from '@defra/waste-movement-utils'
 import { auditLogger } from '../common/helpers/logging/audit-logger.js'
 import { findWasteInputs } from '../common/helpers/find-waste-inputs.js'
+import { writeMovementEvents } from './movement-events-outbox.js'
+import { MovementEventType } from '../domain/movement-event.js'
 
 const logger = createLogger()
 
-export async function createWasteInput(db, wasteInput, traceId) {
+export async function createWasteInput(db, wasteInput, traceId, mongoClient) {
+  const session = mongoClient.startSession()
+
   try {
     wasteInput._id = wasteInput.wasteTrackingId
     wasteInput.revision = 1
@@ -13,8 +17,22 @@ export async function createWasteInput(db, wasteInput, traceId) {
     wasteInput.createdAt = now
     wasteInput.lastUpdatedAt = now
     const wasteInputsCollection = db.collection('waste-inputs')
-    const result = await wasteInputsCollection.insertOne(wasteInput)
-    const wasteTrackingId = result?.insertedId
+    let wasteTrackingId
+
+    // The movement and its event are saved together or not at all
+    await session.withTransaction(async () => {
+      const result = await wasteInputsCollection.insertOne(wasteInput, {
+        session
+      })
+      wasteTrackingId = result?.insertedId
+
+      await writeMovementEvents(
+        db,
+        session,
+        [wasteTrackingId],
+        MovementEventType.RECEIVED
+      )
+    })
 
     const [createdWasteInput] = await findWasteInputs(
       1,
@@ -34,5 +52,7 @@ export async function createWasteInput(db, wasteInput, traceId) {
   } catch (error) {
     logger.error({ error }, 'Failed to create waste input')
     throw error
+  } finally {
+    await session.endSession()
   }
 }

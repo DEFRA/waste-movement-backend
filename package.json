@@ -9,9 +9,9 @@
     "npm": ">=12"
   },
   "scripts": {
-    "docker:dev": "NODE_ENV=development npm run server:watch",
-    "dev": "NODE_ENV=development npm run server:watch",
-    "dev:debug": "NODE_ENV=development npm run server:debug",
+    "docker:dev": "AWS_EMF_ENVIRONMENT=Local NODE_ENV=development npm run server:watch",
+    "dev": "AWS_EMF_ENVIRONMENT=Local NODE_ENV=development npm run server:watch",
+    "dev:debug": "AWS_EMF_ENVIRONMENT=Local NODE_ENV=development npm run server:debug",
     "format": "prettier --write \"**/*.{cjs,js,json,md}\"",
     "format:check": "prettier --check \"**/*.{cjs,js,json,md}\"",
     "git:pre-commit-hook": "npm run format:check && npm run lint",
@@ -30,8 +30,10 @@
   "author": "Defra DDTS",
   "license": "OGL-UK-3.0",
   "dependencies": {
+    "@aws-sdk/client-sns": "3.1170.0",
     "@aws-sdk/credential-providers": "3.1170.0",
     "@defra/cdp-auditing": "0.6.3",
+    "@defra/cdp-metrics": "0.6.1",
     "@defra/hapi-tracing": "1.30.0",
     "@defra/waste-movement-utils": "1.29.0",
     "@elastic/ecs-pino-format": "1.5.0",
@@ -50,6 +52,7 @@
     "joi": "18.3.1",
     "mongo-locks": "3.0.2",
     "mongodb": "7.9.0",
+    "node-cron": "4.6.0",
     "node-fetch": "3.3.2",
     "pino": "9.5.0",
     "pino-pretty": "13.0.0",

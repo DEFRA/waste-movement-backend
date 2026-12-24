@@ -88,6 +88,7 @@ describe('#createBulkWasteInput', () => {
 
     await wasteInputsCollection.deleteMany({})
     await wasteInputsHistoryCollection.deleteMany({})
+    await db.collection('movement-events-outbox').deleteMany({})
   })
 
   it('should create multiple waste inputs and call audit log endpoint', async () => {

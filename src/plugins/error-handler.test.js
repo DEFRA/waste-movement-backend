@@ -8,6 +8,7 @@ import {
 import { createBulkMovementRequest } from '../test/utils/createBulkMovementRequest.js'
 import { formatBulkUploadValidationErrors } from './error-handler.js'
 import { createTestPayload } from '../schemas/test-helpers/waste-test-helpers.js'
+import { createTestMongoDb } from '../test/create-test-mongo-db.js'
 
 jest.mock('../config.js', () => {
   process.env.MAX_BULK_RECORDS = '3'
@@ -20,6 +21,7 @@ jest.mock('@defra/cdp-auditing', () => ({
 
 describe('Error Handler', () => {
   let server
+  let testMongo
 
   const wasteTrackingId = generateWasteTrackingId()
   const traceId = '64a4385a4447a8b1608b5b338d0a3157'
@@ -27,6 +29,12 @@ describe('Error Handler', () => {
 
   beforeAll(async () => {
     config.set('orgApiCodes', base64EncodedOrgApiCodes)
+
+    // Creating a movement is a transaction, which needs a replica set
+    testMongo = await createTestMongoDb(true)
+    config.set('mongo.uri', testMongo.mongoUri)
+    config.set('mongo.readPreference', 'primary')
+
     process.env = {
       ACCESS_CRED_WASTE_MOVEMENT_EXTERNAL_API:
         'd2FzdGUtbW92ZW1lbnQtZXh0ZXJuYWwtYXBpPTRkNWQ0OGNiLTQ1NmEtNDcwYS04ODE0LWVhZTI3NThiZTkwZA=='
@@ -54,6 +62,8 @@ describe('Error Handler', () => {
 
   afterAll(async () => {
     await server.stop()
+    await testMongo.client.close()
+    await testMongo.replicaSet?.stop()
     process.env = originalEnvVars
   })
 

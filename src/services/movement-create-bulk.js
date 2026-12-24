@@ -5,6 +5,8 @@ import {
 import { findWasteInputs } from '../common/helpers/find-waste-inputs.js'
 import { auditLogger } from '../common/helpers/logging/audit-logger.js'
 import { createLogger } from '../common/helpers/logging/logger.js'
+import { writeMovementEvents } from './movement-events-outbox.js'
+import { MovementEventType } from '../domain/movement-event.js'
 
 const logger = createLogger()
 
@@ -24,7 +26,7 @@ export async function createBulkWasteInput(db, mongoClient, wasteInputs) {
   try {
     let existingWasteInputs = []
 
-    const createdWasteTrackingIds = []
+    let createdWasteTrackingIds = []
     const wasteInputsCollection = db.collection('waste-inputs')
     const wasteInputsHistoryCollection = db.collection('waste-inputs-history')
 
@@ -61,7 +63,16 @@ export async function createBulkWasteInput(db, mongoClient, wasteInputs) {
         session
       })
 
-      createdWasteTrackingIds.push(...Object.values(insertResult.insertedIds))
+      // Replaced rather than added to, as the driver retries this callback
+      // after a transient error
+      createdWasteTrackingIds = Object.values(insertResult.insertedIds)
+
+      await writeMovementEvents(
+        db,
+        session,
+        createdWasteTrackingIds,
+        MovementEventType.RECEIVED
+      )
     })
 
     if (existingWasteInputs.length > 0) {

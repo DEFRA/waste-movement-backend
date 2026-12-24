@@ -16,24 +16,29 @@ jest.mock('@defra/cdp-auditing', () => ({
 describe('createWasteInput', () => {
   let client
   let db
+  let replicaSet
   let wasteInputsCollection
 
   const traceId = 'abc-def-123'
 
   beforeAll(async () => {
-    const testMongo = await createTestMongoDb()
+    // Creating a movement is a transaction, which needs a replica set
+    const testMongo = await createTestMongoDb(true)
     client = testMongo.client
     db = testMongo.db
+    replicaSet = testMongo.replicaSet
   })
 
   afterAll(async () => {
     await client.close()
+    await replicaSet?.stop()
   })
 
   beforeEach(async () => {
     wasteInputsCollection = db.collection('waste-inputs')
 
     await wasteInputsCollection.deleteMany({})
+    await db.collection('movement-events-outbox').deleteMany({})
   })
 
   it('should create a movement, call the audit endpoint and return the inserted id', async () => {
@@ -45,7 +50,7 @@ describe('createWasteInput', () => {
     }
     const auditSpy = jest.spyOn(cdpAuditing, 'audit')
 
-    const result = await createWasteInput(db, mockMovement)
+    const result = await createWasteInput(db, mockMovement, undefined, client)
 
     expect(result).toEqual({ _id: wasteTrackingId })
 
@@ -79,7 +84,7 @@ describe('createWasteInput', () => {
     }
     const errorLoggerSpy = jest.spyOn(logger.createLogger(), 'error')
 
-    const result = await createWasteInput(db, mockMovement)
+    const result = await createWasteInput(db, mockMovement, undefined, client)
 
     expect(result).toEqual({ _id: wasteTrackingId })
 
@@ -110,7 +115,9 @@ describe('createWasteInput', () => {
             throw mockError
           })
         },
-        mockMovement
+        mockMovement,
+        undefined,
+        client
       )
     ).rejects.toThrow(mockError.message)
 

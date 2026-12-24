@@ -35,8 +35,10 @@ MongoDB (Database)
   - waste-inputs (current state)
   - waste-inputs-history (audit trail)
   - invalid-submissions (failed submissions)
+  - movement-events-outbox (events waiting to be published)
 ```
 
+- [Movement events](#movement-events)
 - [Requirements](#requirements)
   - [Node.js](#nodejs)
 - [Local development](#local-development)
@@ -60,6 +62,23 @@ MongoDB (Database)
   - [SonarCloud](#sonarcloud)
 - [Licence](#licence)
   - [About the licence](#about-the-licence)
+
+## Movement events
+
+Each time a receipt is recorded or updated, an event is published on the `waste_movement_backend_events` SNS topic, for other DWT services to subscribe to. It follows DWT [ADR 6](https://eaflood.atlassian.net/wiki/spaces/DWTH/pages/6606391670) (CloudEvents on SNS) and [ADR 7](https://eaflood.atlassian.net/wiki/spaces/DWTH/pages/6607765531) (a transactional outbox).
+
+| Event type                                  | When                                             |
+| :------------------------------------------ | :----------------------------------------------- |
+| `uk.gov.defra.dwt.movement.received`        | A receipt movement is created, singly or in bulk |
+| `uk.gov.defra.dwt.movement.receipt_revised` | A receipt movement is updated, singly or in bulk |
+
+- The event is written to `movement-events-outbox` in the same transaction as the change, so a change is never saved without its event. A change whose event would be over SNS's 256 KiB limit is refused with a 413.
+- `subject` is the waste tracking id and `revision` the movement's revision. `data.movement` is the movement as submitted, with its `wasteTrackingId` and the organisation it was for, but without the API code or any `emailAddress` or `phoneNumber`, as every subscriber gets every event.
+- A relay publishes the outbox's events every 5 seconds, one instance at a time, each movement's in revision order. An event that fails to publish is tried again on the next run, before any later revision of that movement. The topic is a standard one, so events can arrive more than once and out of order: consumers should ignore any revision no later than one they've already handled.
+- Published events are deleted after 14 days. Unpublished ones are kept until they're published.
+- The relay records `movementEventsUnpublished`, `movementEventsOldestUnpublishedAgeSeconds`, `movementEventsOverAttemptLimit` and `movementEventsPublished` metrics.
+
+The relay only runs when `MOVEMENT_EVENTS_TOPIC_ARN` is set. Locally, `docker compose up` publishes to the shared stack's Floci, where the insights service's `dwt_insights_service_movements` queue is subscribed to the topic.
 
 ## Requirements
 
