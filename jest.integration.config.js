@@ -20,7 +20,8 @@ export default {
       'mongodb', // Its import('os') has to become a require under Jest
       '@defra/waste-movement-[^/]+', // The library and the packages it depends on
       '@defra/cdp-auditing',
-      '@joi/date' // Supports ESM only
+      '@joi/date', // Supports ESM only
+      '@defra/cdp-metrics' // Supports ESM only
     ].join('|')}/)`
   ]
 }
