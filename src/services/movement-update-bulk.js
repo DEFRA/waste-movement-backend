@@ -106,7 +106,7 @@ async function performBulkUpdate(
     db,
     session,
     payload.map((item) => item.wasteTrackingId),
-    MovementEventType.RECEIPT_CORRECTED
+    MovementEventType.RECEIPT_REVISED
   )
 
   return false

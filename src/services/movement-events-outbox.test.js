@@ -160,8 +160,8 @@ describe('Movement events outbox', () => {
     })
   })
 
-  describe('correcting a receipt', () => {
-    it('saves a receipt corrected event for the new revision', async () => {
+  describe('updating a receipt', () => {
+    it('saves a receipt revised event for the new revision', async () => {
       await wasteInputs.insertOne(storedMovement('26CCCCCC'))
 
       await updateWasteInput(
@@ -177,7 +177,7 @@ describe('Movement events outbox', () => {
 
       expect(row).toMatchObject({
         revision: 2,
-        type: MovementEventType.RECEIPT_CORRECTED,
+        type: MovementEventType.RECEIPT_REVISED,
         event: {
           revision: 2,
           data: { movement: { yourUniqueReference: 'ref-2' } }
@@ -185,7 +185,7 @@ describe('Movement events outbox', () => {
       })
     })
 
-    it('saves no event when the correction is from another organisation', async () => {
+    it('saves no event when the update is from another organisation', async () => {
       await wasteInputs.insertOne(storedMovement('26DDDDDD'))
 
       await updateWasteInput(
@@ -200,7 +200,7 @@ describe('Movement events outbox', () => {
       expect(await eventsFor('26DDDDDD')).toEqual([])
     })
 
-    it('saves neither the correction nor its event when the event is too large to publish', async () => {
+    it('saves neither the update nor its event when the event is too large to publish', async () => {
       await wasteInputs.insertOne(storedMovement('26EEEEEE'))
 
       await expect(
@@ -291,8 +291,8 @@ describe('Movement events outbox', () => {
     })
   })
 
-  describe('correcting receipts in bulk', () => {
-    it('saves a receipt corrected event for each movement', async () => {
+  describe('updating receipts in bulk', () => {
+    it('saves a receipt revised event for each movement', async () => {
       const existing = ['26GGGGG1', '26GGGGG2'].map((wasteTrackingId) =>
         storedMovement(wasteTrackingId, { bulkId, clientId: 'creating-client' })
       )
@@ -302,7 +302,7 @@ describe('Movement events outbox', () => {
         db,
         client,
         existing.map(({ wasteTrackingId }) => ({
-          ...receivedMovement({ yourUniqueReference: 'corrected' }),
+          ...receivedMovement({ yourUniqueReference: 'revised' }),
           wasteTrackingId
         })),
         'a9e8d7c6-b5a4-4392-8170-6f5e4d3c2b1a',
@@ -316,15 +316,15 @@ describe('Movement events outbox', () => {
         expect.objectContaining({
           subject: '26GGGGG1',
           revision: 2,
-          type: MovementEventType.RECEIPT_CORRECTED
+          type: MovementEventType.RECEIPT_REVISED
         }),
         expect.objectContaining({
           subject: '26GGGGG2',
           revision: 2,
-          type: MovementEventType.RECEIPT_CORRECTED
+          type: MovementEventType.RECEIPT_REVISED
         })
       ])
-      expect(rows[0].event.data.movement.yourUniqueReference).toBe('corrected')
+      expect(rows[0].event.data.movement.yourUniqueReference).toBe('revised')
       // Spreadsheet uploads have no client, so they aren't credited to the
       // one that created the movement
       expect(rows[0].event).not.toHaveProperty('authid')

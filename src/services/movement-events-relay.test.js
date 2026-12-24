@@ -46,7 +46,7 @@ describe('relayMovementEvents', () => {
       },
       revision === 1
         ? MovementEventType.RECEIVED
-        : MovementEventType.RECEIPT_CORRECTED,
+        : MovementEventType.RECEIPT_REVISED,
       createdAt
     )
 

@@ -120,7 +120,7 @@ describe('buildMovementEvent', () => {
   it('is a CloudEvent for the movement as stored', () => {
     const event = buildMovementEvent(
       storedMovement(),
-      MovementEventType.RECEIPT_CORRECTED,
+      MovementEventType.RECEIPT_REVISED,
       recordedAt
     )
 
@@ -130,7 +130,7 @@ describe('buildMovementEvent', () => {
         /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
       ),
       source: 'waste-movement-backend',
-      type: 'uk.gov.defra.dwt.movement.receipt_corrected',
+      type: 'uk.gov.defra.dwt.movement.receipt_revised',
       subject: '26ABCDEF',
       time: '2026-12-02T10:30:00.000Z',
       datacontenttype: 'application/json',

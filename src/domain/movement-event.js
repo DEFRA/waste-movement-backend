@@ -7,8 +7,9 @@ export const MOVEMENT_EVENT_SOURCE = 'waste-movement-backend'
 export const MovementEventType = Object.freeze({
   // A movement was received, as the receiver recorded it
   RECEIVED: 'uk.gov.defra.dwt.movement.received',
-  // The receiver corrected what they recorded about a movement they received
-  RECEIPT_CORRECTED: 'uk.gov.defra.dwt.movement.receipt_corrected'
+  // The receiver updated what they recorded about a movement they received,
+  // giving the receipt its next revision
+  RECEIPT_REVISED: 'uk.gov.defra.dwt.movement.receipt_revised'
 })
 
 // SNS takes at most 256 KiB a message, counting its attributes

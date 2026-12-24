@@ -65,12 +65,12 @@ MongoDB (Database)
 
 ## Movement events
 
-Each time a receipt is recorded or corrected, an event is published on the `waste_movement_backend_events` SNS topic, for other DWT services to subscribe to. It follows DWT [ADR 6](https://eaflood.atlassian.net/wiki/spaces/DWTH/pages/6606391670) (CloudEvents on SNS) and [ADR 7](https://eaflood.atlassian.net/wiki/spaces/DWTH/pages/6607765531) (a transactional outbox).
+Each time a receipt is recorded or updated, an event is published on the `waste_movement_backend_events` SNS topic, for other DWT services to subscribe to. It follows DWT [ADR 6](https://eaflood.atlassian.net/wiki/spaces/DWTH/pages/6606391670) (CloudEvents on SNS) and [ADR 7](https://eaflood.atlassian.net/wiki/spaces/DWTH/pages/6607765531) (a transactional outbox).
 
-| Event type                                    | When                                             |
-| :-------------------------------------------- | :----------------------------------------------- |
-| `uk.gov.defra.dwt.movement.received`          | A receipt movement is created, singly or in bulk |
-| `uk.gov.defra.dwt.movement.receipt_corrected` | A receipt movement is updated, singly or in bulk |
+| Event type                                  | When                                             |
+| :------------------------------------------ | :----------------------------------------------- |
+| `uk.gov.defra.dwt.movement.received`        | A receipt movement is created, singly or in bulk |
+| `uk.gov.defra.dwt.movement.receipt_revised` | A receipt movement is updated, singly or in bulk |
 
 - The event is written to `movement-events-outbox` in the same transaction as the change, so a change is never saved without its event. A change whose event would be over SNS's 256 KiB limit is refused with a 413.
 - `subject` is the waste tracking id and `revision` the movement's revision. `data.movement` is the movement as submitted, with its `wasteTrackingId` and the organisation it was for, but without the API code or any `emailAddress` or `phoneNumber`, as every subscriber gets every event.

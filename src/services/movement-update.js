@@ -166,7 +166,7 @@ async function saveUpdate(
       db,
       session,
       [wasteTrackingId],
-      MovementEventType.RECEIPT_CORRECTED
+      MovementEventType.RECEIPT_REVISED
     )
   }
 
